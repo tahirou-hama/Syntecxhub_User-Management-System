@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { rateLimit } from 'express-rate-limit';
+import authRoutes from './routes/authRoutes.js';
 
 import { env } from './config/env.js';
 import healthRoutes from './routes/healthRoutes.js';
@@ -45,6 +46,9 @@ app.use('/api', apiLimiter);
 
 // Health endpoint
 app.use('/api/health', healthRoutes);
+
+// Authentication endpoints
+app.use('/api/auth', authRoutes);
 
 // 404 handling
 app.use(notFound);
