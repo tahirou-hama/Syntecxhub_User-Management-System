@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { rateLimit } from 'express-rate-limit';
 import authRoutes from './routes/authRoutes.js';
+import userRoutes from './routes/userRoutes.js';
 
 import { env } from './config/env.js';
 import healthRoutes from './routes/healthRoutes.js';
@@ -49,6 +50,9 @@ app.use('/api/health', healthRoutes);
 
 // Authentication endpoints
 app.use('/api/auth', authRoutes);
+
+// User management endpoints
+app.use('/api/users', userRoutes);
 
 // 404 handling
 app.use(notFound);
