@@ -1,5 +1,5 @@
-import mongoose from 'mongoose';
-import User from '../models/User.js';
+import mongoose from "mongoose";
+import User from "../models/User.js";
 
 const getSafeUser = (user) => ({
   _id: user._id,
@@ -19,7 +19,7 @@ export const createUser = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'User created successfully.',
+      message: "User created successfully.",
       data: {
         user: getSafeUser(user),
       },
@@ -28,49 +28,155 @@ export const createUser = async (req, res) => {
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: 'A user with this email address already exists.',
+        message: "A user with this email address already exists.",
       });
     }
 
-    if (error.name === 'ValidationError') {
+    if (error.name === "ValidationError") {
       return res.status(400).json({
         success: false,
-        message: 'User validation failed.',
-        errors: Object.values(error.errors).map(
-          (item) => item.message
-        ),
+        message: "User validation failed.",
+        errors: Object.values(error.errors).map((item) => item.message),
       });
     }
 
     return res.status(500).json({
       success: false,
-      message: 'Unable to create user.',
+      message: "Unable to create user.",
     });
   }
 };
 
-// Retrieve all users with pagination.
+// Retrieve users with search, filtering, sorting, and pagination.
 export const getUsers = async (req, res) => {
   try {
-    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const {
+      search = "",
+      role,
+      status,
+      page = "1",
+      limit = "20",
+      sortBy = "createdAt",
+      order = "desc",
+    } = req.query;
 
-    const requestedLimit =
-      Number.parseInt(req.query.limit, 10) || 20;
+    // Validate pagination parameters.
+    const pageNumber = Number(page);
+    const limitNumber = Number(limit);
 
-    const limit = Math.min(
-      100,
-      Math.max(1, requestedLimit)
-    );
+    if (
+      !/^\d+$/.test(String(page)) ||
+      !Number.isSafeInteger(pageNumber) ||
+      pageNumber < 1 ||
+      pageNumber > 1000000
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Page must be a positive integer not exceeding 1000000.",
+      });
+    }
 
-    const skip = (page - 1) * limit;
+    if (
+      !/^\d+$/.test(String(limit)) ||
+      !Number.isSafeInteger(limitNumber) ||
+      limitNumber < 1
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Limit must be a positive integer.",
+      });
+    }
+
+    // Restrict page size to a maximum of 100.
+    const pageSize = Math.min(limitNumber, 100);
+
+    // Validate search input.
+    if (typeof search !== "string" || search.trim().length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Search must not exceed 100 characters.",
+      });
+    }
+
+    // Validate role and status filters.
+    if (role && !["user", "admin"].includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: "Role must be either user or admin.",
+      });
+    }
+
+    if (status && !["active", "inactive", "suspended"].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid account status filter.",
+      });
+    }
+
+    // Restrict sorting to approved fields.
+    const allowedSortFields = [
+      "createdAt",
+      "firstName",
+      "lastName",
+      "email",
+      "role",
+      "status",
+    ];
+
+    if (!allowedSortFields.includes(sortBy)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid sorting field.",
+      });
+    }
+
+    if (!["asc", "desc"].includes(order)) {
+      return res.status(400).json({
+        success: false,
+        message: "Sort order must be asc or desc.",
+      });
+    }
+
+    // Build MongoDB filters.
+    const filter = {};
+
+    if (role) {
+      filter.role = role;
+    }
+
+    if (status) {
+      filter.status = status;
+    }
+
+    if (search.trim()) {
+      // Escape regular expression characters supplied by users.
+      const escapedSearch = search
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+      const searchRegex = new RegExp(escapedSearch, "i");
+
+      filter.$or = [
+        { firstName: searchRegex },
+        { lastName: searchRegex },
+        { email: searchRegex },
+      ];
+    }
+
+    // Apply sorting and pagination in MongoDB.
+    const skip = (pageNumber - 1) * pageSize;
+
+    const sortDirection = order === "asc" ? 1 : -1;
+
+    const sortOptions = {
+      [sortBy]: sortDirection,
+      _id: sortDirection,
+    };
 
     const [users, totalUsers] = await Promise.all([
-      User.find()
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit),
+      User.find(filter).sort(sortOptions).skip(skip).limit(pageSize),
 
-      User.countDocuments(),
+      User.countDocuments(filter),
     ]);
 
     return res.status(200).json({
@@ -79,16 +185,25 @@ export const getUsers = async (req, res) => {
         users: users.map(getSafeUser),
         pagination: {
           totalUsers,
-          currentPage: page,
-          totalPages: Math.ceil(totalUsers / limit),
-          pageSize: limit,
+          currentPage: pageNumber,
+          totalPages: Math.ceil(totalUsers / pageSize),
+          pageSize,
+        },
+        filters: {
+          search: search.trim(),
+          role: role || null,
+          status: status || null,
+        },
+        sorting: {
+          sortBy,
+          order,
         },
       },
     });
   } catch {
     return res.status(500).json({
       success: false,
-      message: 'Unable to retrieve users.',
+      message: "Unable to retrieve users.",
     });
   }
 };
@@ -101,7 +216,7 @@ export const getUserById = async (req, res) => {
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid user ID.',
+        message: "Invalid user ID.",
       });
     }
 
@@ -110,7 +225,7 @@ export const getUserById = async (req, res) => {
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: 'User not found.',
+        message: "User not found.",
       });
     }
 
@@ -123,7 +238,7 @@ export const getUserById = async (req, res) => {
   } catch {
     return res.status(500).json({
       success: false,
-      message: 'Unable to retrieve user.',
+      message: "Unable to retrieve user.",
     });
   }
 };
@@ -136,7 +251,7 @@ export const updateUser = async (req, res) => {
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid user ID.',
+        message: "Invalid user ID.",
       });
     }
 
@@ -145,7 +260,7 @@ export const updateUser = async (req, res) => {
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: 'User not found.',
+        message: "User not found.",
       });
     }
 
@@ -156,7 +271,7 @@ export const updateUser = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'User updated successfully.',
+      message: "User updated successfully.",
       data: {
         user: getSafeUser(user),
       },
@@ -165,23 +280,21 @@ export const updateUser = async (req, res) => {
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: 'A user with this email address already exists.',
+        message: "A user with this email address already exists.",
       });
     }
 
-    if (error.name === 'ValidationError') {
+    if (error.name === "ValidationError") {
       return res.status(400).json({
         success: false,
-        message: 'User validation failed.',
-        errors: Object.values(error.errors).map(
-          (item) => item.message
-        ),
+        message: "User validation failed.",
+        errors: Object.values(error.errors).map((item) => item.message),
       });
     }
 
     return res.status(500).json({
       success: false,
-      message: 'Unable to update user.',
+      message: "Unable to update user.",
     });
   }
 };
@@ -194,7 +307,7 @@ export const deleteUser = async (req, res) => {
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid user ID.',
+        message: "Invalid user ID.",
       });
     }
 
@@ -203,18 +316,18 @@ export const deleteUser = async (req, res) => {
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: 'User not found.',
+        message: "User not found.",
       });
     }
 
     return res.status(200).json({
       success: true,
-      message: 'User deleted successfully.',
+      message: "User deleted successfully.",
     });
   } catch {
     return res.status(500).json({
       success: false,
-      message: 'Unable to delete user.',
+      message: "Unable to delete user.",
     });
   }
 };

@@ -1,10 +1,4 @@
-import {
-  before,
-  after,
-  beforeEach,
-  describe,
-  it,
-} from "node:test";
+import { before, after, beforeEach, describe, it } from "node:test";
 
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
@@ -87,9 +81,9 @@ describe("User Management API", () => {
 
   describe("POST /api/users", () => {
     it("should create a user successfully", async () => {
-      const response = await adminRequest(
-        request(app).post("/api/users")
-      ).send(validUser);
+      const response = await adminRequest(request(app).post("/api/users")).send(
+        validUser,
+      );
 
       assert.equal(response.status, 201);
       assert.equal(response.body.success, true);
@@ -99,26 +93,23 @@ describe("User Management API", () => {
     });
 
     it("should never expose a user's password hash", async () => {
-      const response = await adminRequest(
-        request(app).post("/api/users")
-      ).send(validUser);
+      const response = await adminRequest(request(app).post("/api/users")).send(
+        validUser,
+      );
 
       assert.equal(response.status, 201);
 
-      assert.equal(
-        Object.hasOwn(response.body.data.user, "password"),
-        false
-      );
+      assert.equal(Object.hasOwn(response.body.data.user, "password"), false);
     });
 
     it("should allow administrators to assign roles and statuses", async () => {
-      const response = await adminRequest(
-        request(app).post("/api/users")
-      ).send({
-        ...validUser,
-        role: "admin",
-        status: "inactive",
-      });
+      const response = await adminRequest(request(app).post("/api/users")).send(
+        {
+          ...validUser,
+          role: "admin",
+          status: "inactive",
+        },
+      );
 
       assert.equal(response.status, 201);
       assert.equal(response.body.data.user.role, "admin");
@@ -126,12 +117,12 @@ describe("User Management API", () => {
     });
 
     it("should reject missing required fields", async () => {
-      const response = await adminRequest(
-        request(app).post("/api/users")
-      ).send({
-        firstName: "Jane",
-        email: "incomplete@example.com",
-      });
+      const response = await adminRequest(request(app).post("/api/users")).send(
+        {
+          firstName: "Jane",
+          email: "incomplete@example.com",
+        },
+      );
 
       assert.equal(response.status, 400);
       assert.equal(response.body.success, false);
@@ -139,34 +130,34 @@ describe("User Management API", () => {
     });
 
     it("should reject invalid roles", async () => {
-      const response = await adminRequest(
-        request(app).post("/api/users")
-      ).send({
-        ...validUser,
-        role: "superadmin",
-      });
+      const response = await adminRequest(request(app).post("/api/users")).send(
+        {
+          ...validUser,
+          role: "superadmin",
+        },
+      );
 
       assert.equal(response.status, 400);
     });
 
     it("should reject invalid account statuses", async () => {
-      const response = await adminRequest(
-        request(app).post("/api/users")
-      ).send({
-        ...validUser,
-        status: "deleted",
-      });
+      const response = await adminRequest(request(app).post("/api/users")).send(
+        {
+          ...validUser,
+          status: "deleted",
+        },
+      );
 
       assert.equal(response.status, 400);
     });
 
     it("should reject unexpected request fields", async () => {
-      const response = await adminRequest(
-        request(app).post("/api/users")
-      ).send({
-        ...validUser,
-        isVerified: true,
-      });
+      const response = await adminRequest(request(app).post("/api/users")).send(
+        {
+          ...validUser,
+          isVerified: true,
+        },
+      );
 
       assert.equal(response.status, 400);
     });
@@ -174,12 +165,12 @@ describe("User Management API", () => {
     it("should reject duplicate email addresses", async () => {
       await User.create(validUser);
 
-      const response = await adminRequest(
-        request(app).post("/api/users")
-      ).send({
-        ...validUser,
-        firstName: "Another",
-      });
+      const response = await adminRequest(request(app).post("/api/users")).send(
+        {
+          ...validUser,
+          firstName: "Another",
+        },
+      );
 
       assert.equal(response.status, 409);
     });
@@ -203,62 +194,393 @@ describe("User Management API", () => {
       ]);
 
       const response = await adminRequest(
-        request(app).get("/api/users?page=1&limit=2")
+        request(app).get("/api/users?page=1&limit=2"),
       );
 
       assert.equal(response.status, 200);
       assert.equal(response.body.success, true);
       assert.equal(response.body.data.users.length, 2);
 
-      assert.equal(
-        response.body.data.pagination.totalUsers,
-        4
-      );
+      assert.equal(response.body.data.pagination.totalUsers, 4);
 
-      assert.equal(
-        response.body.data.pagination.currentPage,
-        1
-      );
+      assert.equal(response.body.data.pagination.currentPage, 1);
 
-      assert.equal(
-        response.body.data.pagination.totalPages,
-        2
-      );
+      assert.equal(response.body.data.pagination.totalPages, 2);
 
-      assert.equal(
-        response.body.data.pagination.pageSize,
-        2
-      );
+      assert.equal(response.body.data.pagination.pageSize, 2);
     });
 
     it("should cap the requested page size at 100", async () => {
       const response = await adminRequest(
-        request(app).get("/api/users?limit=500")
+        request(app).get("/api/users?limit=500"),
       );
 
       assert.equal(response.status, 200);
-      assert.equal(
-        response.body.data.pagination.pageSize,
-        100
-      );
+      assert.equal(response.body.data.pagination.pageSize, 100);
     });
 
     it("should never include password hashes in the user list", async () => {
       await User.create(validUser);
 
-      const response = await adminRequest(
-        request(app).get("/api/users")
-      );
+      const response = await adminRequest(request(app).get("/api/users"));
 
       assert.equal(response.status, 200);
 
       for (const user of response.body.data.users) {
-        assert.equal(
-          Object.hasOwn(user, "password"),
-          false
-        );
+        assert.equal(Object.hasOwn(user, "password"), false);
       }
     });
+  });
+
+  it("should search users by first name", async () => {
+    await User.create([
+      {
+        ...validUser,
+        firstName: "Jonathan",
+        email: "jonathan@example.com",
+      },
+      {
+        ...validUser,
+        firstName: "Alice",
+        email: "alice@example.com",
+      },
+    ]);
+
+    const response = await adminRequest(
+      request(app).get("/api/users?search=jonathan"),
+    );
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.data.users.length, 1);
+    assert.equal(response.body.data.users[0].firstName, "Jonathan");
+    assert.equal(response.body.data.pagination.totalUsers, 1);
+  });
+
+  it("should search users by last name", async () => {
+    await User.create([
+      {
+        ...validUser,
+        lastName: "Johnson",
+        email: "johnson@example.com",
+      },
+      {
+        ...validUser,
+        lastName: "Smith",
+        email: "smith@example.com",
+      },
+    ]);
+
+    const response = await adminRequest(
+      request(app).get("/api/users?search=johnson"),
+    );
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.data.users.length, 1);
+    assert.equal(response.body.data.users[0].lastName, "Johnson");
+  });
+
+  it("should search users by email address", async () => {
+    await User.create([
+      {
+        ...validUser,
+        email: "contact@example.com",
+      },
+      {
+        ...validUser,
+        email: "another@example.com",
+      },
+    ]);
+
+    const response = await adminRequest(
+      request(app).get("/api/users?search=contact"),
+    );
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.data.users.length, 1);
+    assert.equal(response.body.data.users[0].email, "contact@example.com");
+  });
+
+  it("should perform case-insensitive searches", async () => {
+    await User.create({
+      ...validUser,
+      firstName: "Jonathan",
+      email: "jonathan@example.com",
+    });
+
+    const response = await adminRequest(
+      request(app).get("/api/users?search=JONATHAN"),
+    );
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.data.users.length, 1);
+  });
+
+  it("should filter users by role", async () => {
+    await User.create([
+      {
+        ...validUser,
+        email: "regular@example.com",
+        role: "user",
+      },
+      {
+        ...validUser,
+        email: "administrator@example.com",
+        role: "admin",
+      },
+    ]);
+
+    const response = await adminRequest(
+      request(app).get("/api/users?role=user"),
+    );
+
+    assert.equal(response.status, 200);
+
+    assert.ok(response.body.data.users.every((user) => user.role === "user"));
+
+    assert.equal(response.body.data.pagination.totalUsers, 1);
+  });
+
+  it("should filter users by account status", async () => {
+    await User.create([
+      {
+        ...validUser,
+        email: "active@example.com",
+        status: "active",
+      },
+      {
+        ...validUser,
+        email: "inactive@example.com",
+        status: "inactive",
+      },
+      {
+        ...validUser,
+        email: "suspended@example.com",
+        status: "suspended",
+      },
+    ]);
+
+    const response = await adminRequest(
+      request(app).get("/api/users?status=suspended"),
+    );
+
+    assert.equal(response.status, 200);
+
+    assert.ok(
+      response.body.data.users.every((user) => user.status === "suspended"),
+    );
+
+    assert.equal(response.body.data.pagination.totalUsers, 1);
+  });
+
+  it("should combine search, role, and status filters", async () => {
+    await User.create([
+      {
+        ...validUser,
+        firstName: "Jane",
+        email: "jane.active@example.com",
+        role: "user",
+        status: "active",
+      },
+      {
+        ...validUser,
+        firstName: "Jane",
+        email: "jane.inactive@example.com",
+        role: "user",
+        status: "inactive",
+      },
+      {
+        ...validUser,
+        firstName: "Jane",
+        email: "jane.admin@example.com",
+        role: "admin",
+        status: "active",
+      },
+      {
+        ...validUser,
+        firstName: "Alice",
+        email: "alice@example.com",
+        role: "user",
+        status: "active",
+      },
+    ]);
+
+    const response = await adminRequest(
+      request(app).get("/api/users?search=jane&role=user&status=active"),
+    );
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.data.users.length, 1);
+
+    assert.equal(response.body.data.users[0].email, "jane.active@example.com");
+
+    assert.equal(response.body.data.pagination.totalUsers, 1);
+  });
+
+  it("should sort users by first name in ascending order", async () => {
+    await User.create([
+      {
+        ...validUser,
+        firstName: "Charlie",
+        email: "charlie@example.com",
+      },
+      {
+        ...validUser,
+        firstName: "Alice",
+        email: "alice@example.com",
+      },
+      {
+        ...validUser,
+        firstName: "Bob",
+        email: "bob@example.com",
+      },
+    ]);
+
+    const response = await adminRequest(
+      request(app).get("/api/users?sortBy=firstName&order=asc"),
+    );
+
+    assert.equal(response.status, 200);
+
+    const names = response.body.data.users.map((user) => user.firstName);
+
+    assert.deepEqual(names, ["Alice", "Bob", "Charlie", "System"]);
+  });
+
+  it("should sort users by email in descending order", async () => {
+    await User.create([
+      {
+        ...validUser,
+        email: "alice@example.com",
+      },
+      {
+        ...validUser,
+        email: "charlie@example.com",
+      },
+      {
+        ...validUser,
+        email: "bob@example.com",
+      },
+    ]);
+
+    const response = await adminRequest(
+      request(app).get("/api/users?sortBy=email&order=desc"),
+    );
+
+    assert.equal(response.status, 200);
+
+    const emails = response.body.data.users.map((user) => user.email);
+
+    assert.deepEqual(emails, [
+      "charlie@example.com",
+      "bob@example.com",
+      "alice@example.com",
+      "admin@example.com",
+    ]);
+  });
+
+  it("should return pagination metadata for filtered results", async () => {
+    await User.create([
+      {
+        ...validUser,
+        email: "user1@example.com",
+        role: "user",
+      },
+      {
+        ...validUser,
+        email: "user2@example.com",
+        role: "user",
+      },
+      {
+        ...validUser,
+        email: "user3@example.com",
+        role: "user",
+      },
+      {
+        ...validUser,
+        email: "admin2@example.com",
+        role: "admin",
+      },
+    ]);
+
+    const response = await adminRequest(
+      request(app).get("/api/users?role=user&page=1&limit=2"),
+    );
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.data.users.length, 2);
+    assert.equal(response.body.data.pagination.totalUsers, 3);
+    assert.equal(response.body.data.pagination.totalPages, 2);
+    assert.equal(response.body.data.pagination.currentPage, 1);
+  });
+
+  it("should reject invalid role filters", async () => {
+    const response = await adminRequest(
+      request(app).get("/api/users?role=superadmin"),
+    );
+
+    assert.equal(response.status, 400);
+  });
+
+  it("should reject invalid status filters", async () => {
+    const response = await adminRequest(
+      request(app).get("/api/users?status=deleted"),
+    );
+
+    assert.equal(response.status, 400);
+  });
+
+  it("should reject unsupported sorting fields", async () => {
+    const response = await adminRequest(
+      request(app).get("/api/users?sortBy=password"),
+    );
+
+    assert.equal(response.status, 400);
+  });
+
+  it("should reject invalid sort directions", async () => {
+    const response = await adminRequest(
+      request(app).get("/api/users?order=random"),
+    );
+
+    assert.equal(response.status, 400);
+  });
+
+  it("should reject invalid page numbers", async () => {
+    const response = await adminRequest(request(app).get("/api/users?page=-1"));
+
+    assert.equal(response.status, 400);
+  });
+
+  it("should reject zero page size", async () => {
+    const response = await adminRequest(request(app).get("/api/users?limit=0"));
+
+    assert.equal(response.status, 400);
+  });
+
+  it("should reject search strings exceeding 100 characters", async () => {
+    const longSearch = "a".repeat(101);
+
+    const response = await adminRequest(
+      request(app).get(`/api/users?search=${longSearch}`),
+    );
+
+    assert.equal(response.status, 400);
+  });
+
+  it("should safely handle regular expression characters in search", async () => {
+    await User.create({
+      ...validUser,
+      firstName: "Jane",
+      email: "jane@example.com",
+    });
+
+    const response = await adminRequest(
+      request(app).get("/api/users?search=.*"),
+    );
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.data.users.length, 0);
+    assert.equal(response.body.data.pagination.totalUsers, 0);
   });
 
   describe("GET /api/users/:id", () => {
@@ -266,20 +588,17 @@ describe("User Management API", () => {
       const user = await User.create(validUser);
 
       const response = await adminRequest(
-        request(app).get(`/api/users/${user._id}`)
+        request(app).get(`/api/users/${user._id}`),
       );
 
       assert.equal(response.status, 200);
       assert.equal(response.body.data.user.email, validUser.email);
-      assert.equal(
-        Object.hasOwn(response.body.data.user, "password"),
-        false
-      );
+      assert.equal(Object.hasOwn(response.body.data.user, "password"), false);
     });
 
     it("should reject an invalid MongoDB ID", async () => {
       const response = await adminRequest(
-        request(app).get("/api/users/invalid-id")
+        request(app).get("/api/users/invalid-id"),
       );
 
       assert.equal(response.status, 400);
@@ -289,7 +608,7 @@ describe("User Management API", () => {
       const missingId = "507f1f77bcf86cd799439011";
 
       const response = await adminRequest(
-        request(app).get(`/api/users/${missingId}`)
+        request(app).get(`/api/users/${missingId}`),
       );
 
       assert.equal(response.status, 404);
@@ -301,7 +620,7 @@ describe("User Management API", () => {
       const user = await User.create(validUser);
 
       const response = await adminRequest(
-        request(app).put(`/api/users/${user._id}`)
+        request(app).put(`/api/users/${user._id}`),
       ).send({
         firstName: "Updated",
         email: "UPDATED@example.com",
@@ -309,10 +628,7 @@ describe("User Management API", () => {
 
       assert.equal(response.status, 200);
       assert.equal(response.body.data.user.firstName, "Updated");
-      assert.equal(
-        response.body.data.user.email,
-        "updated@example.com"
-      );
+      assert.equal(response.body.data.user.email, "updated@example.com");
     });
 
     it("should hash a new password when updating a user", async () => {
@@ -320,27 +636,23 @@ describe("User Management API", () => {
       const newPassword = "NewSecurePass456!";
 
       const response = await adminRequest(
-        request(app).put(`/api/users/${user._id}`)
+        request(app).put(`/api/users/${user._id}`),
       ).send({
         password: newPassword,
       });
 
       assert.equal(response.status, 200);
 
-      const updatedUser = await User.findById(user._id)
-        .select("+password");
+      const updatedUser = await User.findById(user._id).select("+password");
 
       assert.ok(updatedUser);
       assert.notEqual(updatedUser.password, newPassword);
 
-      assert.equal(
-        await updatedUser.comparePassword(newPassword),
-        true
-      );
+      assert.equal(await updatedUser.comparePassword(newPassword), true);
 
       assert.equal(
         await updatedUser.comparePassword(validUser.password),
-        false
+        false,
       );
     });
 
@@ -356,7 +668,7 @@ describe("User Management API", () => {
       });
 
       const response = await adminRequest(
-        request(app).put(`/api/users/${anotherUser._id}`)
+        request(app).put(`/api/users/${anotherUser._id}`),
       ).send({
         email: "existing@example.com",
       });
@@ -368,7 +680,7 @@ describe("User Management API", () => {
       const user = await User.create(validUser);
 
       const response = await adminRequest(
-        request(app).put(`/api/users/${user._id}`)
+        request(app).put(`/api/users/${user._id}`),
       ).send({});
 
       assert.equal(response.status, 400);
@@ -378,7 +690,7 @@ describe("User Management API", () => {
       const missingId = "507f1f77bcf86cd799439011";
 
       const response = await adminRequest(
-        request(app).put(`/api/users/${missingId}`)
+        request(app).put(`/api/users/${missingId}`),
       ).send({
         firstName: "Updated",
       });
@@ -392,7 +704,7 @@ describe("User Management API", () => {
       const user = await User.create(validUser);
 
       const response = await adminRequest(
-        request(app).delete(`/api/users/${user._id}`)
+        request(app).delete(`/api/users/${user._id}`),
       );
 
       assert.equal(response.status, 200);
@@ -407,7 +719,7 @@ describe("User Management API", () => {
       const missingId = "507f1f77bcf86cd799439011";
 
       const response = await adminRequest(
-        request(app).delete(`/api/users/${missingId}`)
+        request(app).delete(`/api/users/${missingId}`),
       );
 
       assert.equal(response.status, 404);
@@ -415,7 +727,7 @@ describe("User Management API", () => {
 
     it("should reject an invalid MongoDB ID", async () => {
       const response = await adminRequest(
-        request(app).delete("/api/users/invalid-id")
+        request(app).delete("/api/users/invalid-id"),
       );
 
       assert.equal(response.status, 400);
