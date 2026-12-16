@@ -697,6 +697,38 @@ describe("User Management API", () => {
 
       assert.equal(response.status, 404);
     });
+
+    it("should prevent an administrator from demoting their own account", async () => {
+      const admin = await User.findOne({ email: "admin@example.com" });
+
+      const response = await adminRequest(
+        request(app).put(`/api/users/${admin._id}`),
+      ).send({
+        role: "user",
+      });
+
+      assert.equal(response.status, 403);
+
+      const unchangedAdmin = await User.findById(admin._id);
+
+      assert.equal(unchangedAdmin.role, "admin");
+    });
+
+    it("should prevent an administrator from deactivating their own account", async () => {
+      const admin = await User.findOne({ email: "admin@example.com" });
+
+      const response = await adminRequest(
+        request(app).put(`/api/users/${admin._id}`),
+      ).send({
+        status: "inactive",
+      });
+
+      assert.equal(response.status, 403);
+
+      const unchangedAdmin = await User.findById(admin._id);
+
+      assert.equal(unchangedAdmin.status, "active");
+    });
   });
 
   describe("DELETE /api/users/:id", () => {
@@ -732,5 +764,20 @@ describe("User Management API", () => {
 
       assert.equal(response.status, 400);
     });
+  });
+
+  it("should prevent an administrator from deleting their own account", async () => {
+    const admin = await User.findOne({ email: "admin@example.com" });
+
+    const response = await adminRequest(
+      request(app).delete(`/api/users/${admin._id}`),
+    );
+
+    assert.equal(response.status, 403);
+
+    const unchangedAdmin = await User.findById(admin._id);
+
+    assert.ok(unchangedAdmin);
+    assert.equal(unchangedAdmin.role, "admin");
   });
 });

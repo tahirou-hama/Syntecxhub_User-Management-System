@@ -1,4 +1,10 @@
-import { LayoutDashboard, Users, Settings, X } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Users,
+  Settings,
+  X,
+} from 'lucide-react';
+
 import { NavLink } from 'react-router-dom';
 
 const navigation = [
@@ -6,6 +12,11 @@ const navigation = [
     label: 'Dashboard',
     path: '/dashboard',
     icon: LayoutDashboard,
+  },
+  {
+    label: 'User management',
+    path: '/users',
+    icon: Users,
   },
 ];
 
@@ -28,7 +39,9 @@ function Sidebar({ open, onClose }) {
       >
         <div className="flex h-20 items-center justify-between border-b border-slate-800 px-6">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight">Nexora</h2>
+            <h2 className="text-2xl font-bold tracking-tight">
+              Nexora
+            </h2>
             <p className="mt-0.5 text-xs text-slate-400">
               User Management Platform
             </p>
@@ -49,7 +62,7 @@ function Sidebar({ open, onClose }) {
             Workspace
           </p>
 
-          <nav className="space-y-2">
+          <nav className="space-y-2" aria-label="Main navigation">
             {navigation.map(({ label, path, icon: Icon }) => (
               <NavLink
                 key={path}
@@ -69,18 +82,7 @@ function Sidebar({ open, onClose }) {
             ))}
 
             <div
-              title="Available in the next development milestone"
-              className="flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600"
-            >
-              <Users size={19} />
-              User management
-              <span className="ml-auto text-[10px] uppercase tracking-wide">
-                Soon
-              </span>
-            </div>
-
-            <div
-              title="Available in a future milestone"
+              title="Available in a future development milestone"
               className="flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600"
             >
               <Settings size={19} />

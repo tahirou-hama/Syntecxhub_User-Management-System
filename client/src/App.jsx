@@ -2,7 +2,9 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 
 import ProtectedRoute from './components/ProtectedRoute';
 import DashboardLayout from './layouts/DashboardLayout';
+
 import Dashboard from './pages/Dashboard';
+import Users from './pages/Users';
 import Login from './pages/Login';
 import Unauthorized from './pages/Unauthorized';
 
@@ -15,6 +17,7 @@ function App() {
       <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/users" element={<Users />} />
         </Route>
       </Route>
 

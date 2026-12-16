@@ -264,6 +264,20 @@ export const updateUser = async (req, res) => {
       });
     }
 
+    // Prevent administrators from removing their own access.
+    const isUpdatingOwnAccount =
+      user._id.toString() === req.user._id.toString();
+
+    if (
+      isUpdatingOwnAccount &&
+      ((req.body.role && req.body.role !== "admin") ||
+        (req.body.status && req.body.status !== "active"))
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot remove your own administrator access.",
+      });
+    }
     Object.assign(user, req.body);
 
     // save() runs Mongoose validation and the password hashing hook.
@@ -308,6 +322,14 @@ export const deleteUser = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Invalid user ID.",
+      });
+    }
+
+    // Prevent administrators from deleting their own account.
+    if (id === req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot delete your own administrator account.",
       });
     }
 
