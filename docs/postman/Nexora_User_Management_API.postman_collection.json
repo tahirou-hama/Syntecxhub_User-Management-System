@@ -1,0 +1,1084 @@
+{
+    "info":  {
+                 "_postman_id":  "7f9b6d4e-6a1a-4c68-9e65-8d21f0c8a701",
+                 "name":  "Nexora - User Management API",
+                 "description":  "Postman collection for the SyntecxHub User Management System assignment. Covers health, HTTP Basic authentication, JSON login, registration, protected user CRUD, authorization failures, search, filtering, sorting and pagination. Authentication endpoints set an HTTP-only token cookie; keep Postman\u0027s cookie jar enabled for the same base URL. Use a private Postman environment for credentials and never commit real passwords or tokens.",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             },
+    "variable":  [
+                     {
+                         "key":  "baseUrl",
+                         "value":  "http://localhost:5000",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "adminEmail",
+                         "value":  "CHANGE_ME_ADMIN_EMAIL",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "adminPassword",
+                         "value":  "CHANGE_ME_ADMIN_PASSWORD",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "invalidPassword",
+                         "value":  "DefinitelyWrongPassword123!",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "testUserPassword",
+                         "value":  "PostmanTestPassword123!",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "createdUserEmail",
+                         "value":  "nexora.postman.created@example.com",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "registerEmail",
+                         "value":  "nexora.postman.registered@example.com",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "searchTerm",
+                         "value":  "Postman",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "createdUserId",
+                         "value":  "",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "registeredUserId",
+                         "value":  "",
+                         "type":  "string"
+                     }
+                 ],
+    "item":  [
+                 {
+                     "name":  "01 - Health",
+                     "item":  [
+                                  {
+                                      "name":  "Health check",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/health",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "health"
+                                                                           ]
+                                                              }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 200\", function () {",
+                                                                                    "    pm.response.to.have.status(200);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});",
+                                                                                    "pm.test(\"Database is connected\", function () {",
+                                                                                    "    const data = pm.response.json();",
+                                                                                    "    pm.expect(data.success).to.eql(true);",
+                                                                                    "    pm.expect(data.data.database).to.eql(\"connected\");",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "02 - Authentication",
+                     "item":  [
+                                  {
+                                      "name":  "Register regular user",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/auth/register",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "auth",
+                                                                               "register"
+                                                                           ]
+                                                              },
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Registered\",\n  \"email\": \"{{registerEmail}}\",\n  \"password\": \"{{testUserPassword}}\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 201\", function () {",
+                                                                                    "    pm.response.to.have.status(201);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});",
+                                                                                    "const user = pm.response.json().data.user;",
+                                                                                    "pm.collectionVariables.set(\"registeredUserId\", user._id);",
+                                                                                    "pm.test(\"Public registration always creates a regular active user\", function () {",
+                                                                                    "    pm.expect(user.role).to.eql(\"user\");",
+                                                                                    "    pm.expect(user.status).to.eql(\"active\");",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text",
+                                                                       "exec":  [
+                                                                                    "pm.collectionVariables.set(\"registerEmail\", \"nexora.postman.registered.\" + Date.now() + \"@example.com\");"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Basic login - invalid password",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/auth/basic-login",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "auth",
+                                                                               "basic-login"
+                                                                           ]
+                                                              },
+                                                      "auth":  {
+                                                                   "type":  "basic",
+                                                                   "basic":  [
+                                                                                 {
+                                                                                     "key":  "username",
+                                                                                     "value":  "{{adminEmail}}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "key":  "password",
+                                                                                     "value":  "{{invalidPassword}}",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                               }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 401\", function () {",
+                                                                                    "    pm.response.to.have.status(401);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Basic login - administrator",
+                                      "description":  "Uses Postman\u0027s Basic Auth helper. Postman should retain the token cookie for subsequent requests to the same host. Do not export real credentials.",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/auth/basic-login",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "auth",
+                                                                               "basic-login"
+                                                                           ]
+                                                              },
+                                                      "auth":  {
+                                                                   "type":  "basic",
+                                                                   "basic":  [
+                                                                                 {
+                                                                                     "key":  "username",
+                                                                                     "value":  "{{adminEmail}}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "key":  "password",
+                                                                                     "value":  "{{adminPassword}}",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                               }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 200\", function () {",
+                                                                                    "    pm.response.to.have.status(200);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});",
+                                                                                    "pm.test(\"Administrator authenticated\", function () {",
+                                                                                    "    const data = pm.response.json();",
+                                                                                    "    pm.expect(data.success).to.eql(true);",
+                                                                                    "    pm.expect(data.data.user.role).to.eql(\"admin\");",
+                                                                                    "});",
+                                                                                    "pm.test(\"HTTP-only token cookie is set\", function () {",
+                                                                                    "    pm.expect(pm.response.headers.get(\"Set-Cookie\") || \"\").to.include(\"token=\");",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "JSON login - administrator",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/auth/login",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "auth",
+                                                                               "login"
+                                                                           ]
+                                                              },
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 200\", function () {",
+                                                                                    "    pm.response.to.have.status(200);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});",
+                                                                                    "pm.test(\"Login returns administrator\", function () {",
+                                                                                    "    pm.expect(pm.response.json().data.user.role).to.eql(\"admin\");",
+                                                                                    "});",
+                                                                                    "pm.test(\"HTTP-only token cookie is set\", function () {",
+                                                                                    "    pm.expect(pm.response.headers.get(\"Set-Cookie\") || \"\").to.include(\"token=\");",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Get current authenticated user",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/auth/me",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "auth",
+                                                                               "me"
+                                                                           ]
+                                                              }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 200\", function () {",
+                                                                                    "    pm.response.to.have.status(200);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});",
+                                                                                    "pm.test(\"Current user is administrator\", function () {",
+                                                                                    "    pm.expect(pm.response.json().data.user.role).to.eql(\"admin\");",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "03 - User CRUD (run in order)",
+                     "description":  "Authenticate as administrator first. Create, retrieve, update, and finally delete the test user in this folder.",
+                     "item":  [
+                                  {
+                                      "name":  "Create user",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/users",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "users"
+                                                                           ]
+                                                              },
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Created\",\n  \"email\": \"{{createdUserEmail}}\",\n  \"password\": \"{{testUserPassword}}\",\n  \"role\": \"user\",\n  \"status\": \"active\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 201\", function () {",
+                                                                                    "    pm.response.to.have.status(201);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});",
+                                                                                    "const user = pm.response.json().data.user;",
+                                                                                    "pm.collectionVariables.set(\"createdUserId\", user._id);",
+                                                                                    "pm.test(\"Created user does not expose password\", function () {",
+                                                                                    "    pm.expect(user).to.not.have.property(\"password\");",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text",
+                                                                       "exec":  [
+                                                                                    "pm.collectionVariables.set(\"createdUserEmail\", \"nexora.postman.created.\" + Date.now() + \"@example.com\");"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "List users - default pagination",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/users",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "users"
+                                                                           ]
+                                                              }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 200\", function () {",
+                                                                                    "    pm.response.to.have.status(200);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});",
+                                                                                    "const data = pm.response.json().data;",
+                                                                                    "pm.test(\"Pagination metadata is present\", function () {",
+                                                                                    "    pm.expect(data).to.have.property(\"users\");",
+                                                                                    "    pm.expect(data.pagination.currentPage).to.eql(1);",
+                                                                                    "    pm.expect(data.pagination.pageSize).to.eql(20);",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Get created user",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/users/{{createdUserId}}",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "users",
+                                                                               "{{createdUserId}}"
+                                                                           ]
+                                                              }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 200\", function () {",
+                                                                                    "    pm.response.to.have.status(200);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});",
+                                                                                    "pm.test(\"Returned ID matches created user\", function () {",
+                                                                                    "    pm.expect(pm.response.json().data.user._id).to.eql(pm.collectionVariables.get(\"createdUserId\"));",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Update created user",
+                                      "request":  {
+                                                      "method":  "PUT",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/users/{{createdUserId}}",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "users",
+                                                                               "{{createdUserId}}"
+                                                                           ]
+                                                              },
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"firstName\": \"PostmanUpdated\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 200\", function () {",
+                                                                                    "    pm.response.to.have.status(200);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});",
+                                                                                    "pm.test(\"User was updated\", function () {",
+                                                                                    "    pm.expect(pm.response.json().data.user.firstName).to.eql(\"PostmanUpdated\");",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Delete created user",
+                                      "request":  {
+                                                      "method":  "DELETE",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/users/{{createdUserId}}",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "users",
+                                                                               "{{createdUserId}}"
+                                                                           ]
+                                                              }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 200\", function () {",
+                                                                                    "    pm.response.to.have.status(200);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "04 - Search, filters and pagination",
+                     "item":  [
+                                  {
+                                      "name":  "Search users",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/users?search={{searchTerm}}\u0026page=1\u0026limit=10",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "users"
+                                                                           ],
+                                                                  "query":  [
+                                                                                {
+                                                                                    "key":  "search",
+                                                                                    "value":  "{{searchTerm}}",
+                                                                                    "disabled":  false
+                                                                                },
+                                                                                {
+                                                                                    "key":  "page",
+                                                                                    "value":  "1",
+                                                                                    "disabled":  false
+                                                                                },
+                                                                                {
+                                                                                    "key":  "limit",
+                                                                                    "value":  "10",
+                                                                                    "disabled":  false
+                                                                                }
+                                                                            ]
+                                                              }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 200\", function () {",
+                                                                                    "    pm.response.to.have.status(200);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Filter users by role",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/users?role=user\u0026page=1\u0026limit=10",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "users"
+                                                                           ],
+                                                                  "query":  [
+                                                                                {
+                                                                                    "key":  "role",
+                                                                                    "value":  "user",
+                                                                                    "disabled":  false
+                                                                                },
+                                                                                {
+                                                                                    "key":  "page",
+                                                                                    "value":  "1",
+                                                                                    "disabled":  false
+                                                                                },
+                                                                                {
+                                                                                    "key":  "limit",
+                                                                                    "value":  "10",
+                                                                                    "disabled":  false
+                                                                                }
+                                                                            ]
+                                                              }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 200\", function () {",
+                                                                                    "    pm.response.to.have.status(200);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});",
+                                                                                    "pm.test(\"Role filter is applied\", function () {",
+                                                                                    "    pm.expect(pm.response.json().data.filters.role).to.eql(\"user\");",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Filter users by status",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/users?status=active\u0026page=1\u0026limit=10",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "users"
+                                                                           ],
+                                                                  "query":  [
+                                                                                {
+                                                                                    "key":  "status",
+                                                                                    "value":  "active",
+                                                                                    "disabled":  false
+                                                                                },
+                                                                                {
+                                                                                    "key":  "page",
+                                                                                    "value":  "1",
+                                                                                    "disabled":  false
+                                                                                },
+                                                                                {
+                                                                                    "key":  "limit",
+                                                                                    "value":  "10",
+                                                                                    "disabled":  false
+                                                                                }
+                                                                            ]
+                                                              }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 200\", function () {",
+                                                                                    "    pm.response.to.have.status(200);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Sort users by email ascending",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/users?sortBy=email\u0026order=asc\u0026page=1\u0026limit=10",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "users"
+                                                                           ],
+                                                                  "query":  [
+                                                                                {
+                                                                                    "key":  "sortBy",
+                                                                                    "value":  "email",
+                                                                                    "disabled":  false
+                                                                                },
+                                                                                {
+                                                                                    "key":  "order",
+                                                                                    "value":  "asc",
+                                                                                    "disabled":  false
+                                                                                },
+                                                                                {
+                                                                                    "key":  "page",
+                                                                                    "value":  "1",
+                                                                                    "disabled":  false
+                                                                                },
+                                                                                {
+                                                                                    "key":  "limit",
+                                                                                    "value":  "10",
+                                                                                    "disabled":  false
+                                                                                }
+                                                                            ]
+                                                              }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 200\", function () {",
+                                                                                    "    pm.response.to.have.status(200);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});",
+                                                                                    "pm.test(\"Sorting metadata is applied\", function () {",
+                                                                                    "    const sorting = pm.response.json().data.sorting;",
+                                                                                    "    pm.expect(sorting.sortBy).to.eql(\"email\");",
+                                                                                    "    pm.expect(sorting.order).to.eql(\"asc\");",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Reject invalid role filter",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/users?role=superuser",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "users"
+                                                                           ],
+                                                                  "query":  [
+                                                                                {
+                                                                                    "key":  "role",
+                                                                                    "value":  "superuser",
+                                                                                    "disabled":  false
+                                                                                }
+                                                                            ]
+                                                              }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 400\", function () {",
+                                                                                    "    pm.response.to.have.status(400);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "05 - Authenticated error handling",
+                     "item":  [
+                                  {
+                                      "name":  "Get user - invalid ID",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/users/not-a-mongodb-id",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "users",
+                                                                               "not-a-mongodb-id"
+                                                                           ]
+                                                              }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 400\", function () {",
+                                                                                    "    pm.response.to.have.status(400);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Get nonexistent user",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/users/507f1f77bcf86cd799439011",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "users",
+                                                                               "507f1f77bcf86cd799439011"
+                                                                           ]
+                                                              }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 404\", function () {",
+                                                                                    "    pm.response.to.have.status(404);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "06 - Logout",
+                     "item":  [
+                                  {
+                                      "name":  "Logout",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/auth/logout",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "auth",
+                                                                               "logout"
+                                                                           ]
+                                                              }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 200\", function () {",
+                                                                                    "    pm.response.to.have.status(200);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "07 - Unauthenticated access",
+                     "item":  [
+                                  {
+                                      "name":  "List users - no authentication",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/users",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "users"
+                                                                           ]
+                                                              }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 401\", function () {",
+                                                                                    "    pm.response.to.have.status(401);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "List users - invalid Bearer token",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/users",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "users"
+                                                                           ]
+                                                              },
+                                                      "auth":  {
+                                                                   "type":  "bearer",
+                                                                   "bearer":  [
+                                                                                  {
+                                                                                      "key":  "token",
+                                                                                      "value":  "invalid-token",
+                                                                                      "type":  "string"
+                                                                                  }
+                                                                              ]
+                                                               }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"HTTP status is 401\", function () {",
+                                                                                    "    pm.response.to.have.status(401);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Response is JSON\", function () {",
+                                                                                    "    pm.response.to.be.json;",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 }
+             ]
+}
